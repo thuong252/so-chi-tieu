@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1d7a55">
+<title>Sổ chi tiêu</title>
+<link rel="manifest" href="manifest.json">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f4f6f5; color: #1c2321; font-size: 16px; }
+  main { max-width: 960px; margin: 0 auto; padding: 12px 12px 84px; }
+  h1 { font-size: 20px; margin: 4px 0 12px; }
+  h2 { font-size: 15px; margin: 0 0 10px; }
+  .the { background: #fff; border-radius: 14px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.07); }
+  input, select, button { font: inherit; color: inherit; }
+  input, select { width: 100%; padding: 11px; border: 1px solid #cfd8d4; border-radius: 10px; background: #fff; }
+  button { cursor: pointer; border: 0; border-radius: 10px; padding: 11px 14px; background: #e7eeeb; }
+  button.chinh { background: #1d7a55; color: #fff; font-weight: 600; width: 100%; padding: 14px; }
+  button:disabled { opacity: .5; }
+  label { display: block; font-size: 13px; color: #5d6b66; margin: 10px 0 4px; }
+  .chon { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chon button.on { background: #1d7a55; color: #fff; }
+  #tien { font-size: 28px; font-weight: 700; }
+  .hang { display: flex; gap: 8px; align-items: center; }
+  .hang > * { flex: 1; }
+  .xem { font-size: 13px; color: #1d7a55; min-height: 18px; margin-top: 4px; }
+  .dong { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 1px solid #edf1ef; cursor: pointer; }
+  .dong small { display: block; color: #6b7873; }
+  .dong b { white-space: nowrap; }
+  .thu { color: #1d7a55; }
+  .so { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .so .the { margin: 0; padding: 10px; }
+  .so span { font-size: 12px; color: #6b7873; display: block; }
+  .so b { font-size: clamp(13px, 4vw, 22px); }
+  .cot { margin-bottom: 10px; }
+  .cot div:first-child { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 4px; gap: 8px; }
+  .vach { height: 9px; background: #edf1ef; border-radius: 5px; overflow: hidden; }
+  .vach i { display: block; height: 100%; background: #1d7a55; border-radius: 5px; }
+  .cuon { overflow-x: auto; }
+  table { border-collapse: collapse; font-size: 13px; white-space: nowrap; width: 100%; }
+  th, td { padding: 7px 9px; text-align: right; border-bottom: 1px solid #edf1ef; }
+  th:first-child, td:first-child { text-align: left; position: sticky; left: 0; background: #fff; }
+  tr.tong td { font-weight: 700; }
+  nav { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid #dde4e1; display: flex; justify-content: center; padding: 6px; gap: 6px; }
+  nav button { flex: 1; max-width: 220px; background: none; }
+  nav button.on { background: #dcefe6; font-weight: 700; color: #14583d; }
+  #bao { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); background: #1c2321; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 14px; max-width: 92%; display: none; z-index: 9; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div id="bao"></div>
+<main>
+  <section id="dangnhap" hidden>
+    <div class="the">
+      <h1>Sổ chi tiêu gia đình</h1>
+      <label for="ma">Nhập mã gia đình (chỉ nhập một lần trên máy này)</label>
+      <input id="ma" inputmode="numeric" autocomplete="off">
+      <label></label>
+      <button class="chinh" id="vao">Vào sổ</button>
+    </div>
+  </section>
+
+  <section id="cho"><div class="the">Đang tải sổ…</div></section>
+
+  <section id="ghi" hidden>
+    <div class="the" id="khung">
+      <h2 id="tieude">Ghi khoản mới</h2>
+      <div class="chon" id="loai"></div>
+      <label for="tien">Số tiền (gõ 35k, 1tr2 hoặc 35000)</label>
+      <input id="tien" autocomplete="off" placeholder="0">
+      <div class="hang"><div class="xem" id="xem"></div><button type="button" id="nghin" style="flex:0">+000</button></div>
+      <div id="khoimuc"><label>Cho mục gì</label><div class="chon" id="muc"></div></div>
+      <label for="noidung">Cho cái gì</label>
+      <input id="noidung" placeholder="vd: đi chợ, đổ xăng…" autocomplete="off">
+      <label for="ngay">Ngày</label>
+      <input id="ngay" type="date">
+      <div class="xem" id="noighi"></div>
+      <label></label>
+      <button class="chinh" id="luu">Lưu</button>
+      <div class="hang" id="suahang" hidden style="margin-top:8px">
+        <button id="huy">Hủy sửa</button>
+        <button id="xoa" style="color:#b3261e">Xóa khoản này</button>
+      </div>
+    </div>
+    <div class="the"><h2 id="homnay"></h2><div id="dsngay"></div></div>
+  </section>
+
+  <section id="thang" hidden>
+    <div class="the"><input type="month" id="chonthang"></div>
+    <div class="so" id="sothang"></div>
+    <div class="the"><h2>Chi theo mục</h2><div id="mucthang"></div></div>
+    <div class="the"><h2>Từng khoản (bấm để sửa)</h2><div id="dsthang"></div></div>
+  </section>
+
+  <section id="nam" hidden>
+    <div class="the"><select id="chonnam"></select></div>
+    <div class="so" id="sonam"></div>
+    <div class="the"><h2>Cả năm chi cho mục nào</h2><div id="mucnam"></div></div>
+    <div class="the"><h2>Từng tháng</h2><div class="cuon"><table id="bang"></table></div></div>
+  </section>
+</main>
+<nav hidden id="menu">
+  <button data-t="ghi" class="on">✏️ Ghi</button>
+  <button data-t="thang">📅 Tháng</button>
+  <button data-t="nam">📊 Năm</button>
+</nav>
+
+<script>
+const $ = id => document.getElementById(id);
+const BIEUTUONG = {'Ăn':'🍚','Ăn ngoài':'🍜','Hoạt động':'🎬','Chi tiêu bắt buộc':'🏠','Đi lại':'🛵','Sức khỏe':'💊','Chi tiêu khác':'🛍️','Góp quỹ':'💰'};
+let ds = [], dsMuc = [], ma = '', sua = null, chon = {loai:'Chi', muc:''};
+let idCho = null; // giữ mã khoản đang lưu để bấm lại không bị ghi trùng
+
+const kho = {
+  lay: k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } },
+  ghi: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }
+};
+// Chạy trong Apps Script thì gọi trực tiếp; chạy ở địa chỉ riêng thì gửi yêu cầu không kèm tài khoản Google
+const API = 'https://script.google.com/macros/s/AKfycbyNI88FkE_Pv_wku5JB5x2i1l0jLK1V_rE8Fa1ne1nk15CM1m43ri6tDujB3YoTaiK7/exec';
+const goi = (ham, ...a) => window.google && google.script
+  ? new Promise((ok, loi) => google.script.run.withSuccessHandler(ok).withFailureHandler(loi)[ham](...a))
+  : fetch(API, {method: 'POST', credentials: 'omit', body: JSON.stringify({ham, a})})
+      .then(r => r.json()).then(r => { if (r.e) throw new Error(r.e); return r.v; });
+const tienVN = n => Math.round(n).toLocaleString('vi-VN') + ' đ';
+const homNay = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+const ngayVN = s => s.split('-').reverse().join('/');
+const tong = a => a.reduce((s, k) => s + k.tien, 0);
+const chi = a => a.filter(k => k.loai === 'Chi');
+const thu = a => a.filter(k => k.loai === 'Thu');
+
+function the(ten, thuoc, ...con) {
+  const e = document.createElement(ten);
+  Object.assign(e, thuoc || {});
+  e.append(...con);
+  return e;
+}
+function bao(s) {
+  $('bao').textContent = s; $('bao').style.display = 'block';
+  clearTimeout(bao.t); bao.t = setTimeout(() => $('bao').style.display = 'none', 3500);
+}
+
+// "35k" -> 35000, "1tr2" -> 1200000, "1,5tr" -> 1500000, "35.000" -> 35000
+function docTien(s) {
+  s = String(s).toLowerCase().replace(/\s|đ|d$/g, '');
+  let m = s.match(/^(\d+(?:[.,]\d+)?)(k|nghìn|ngàn|tr|triệu|m)(\d*)$/);
+  if (m) {
+    const he = /^(tr|triệu|m)$/.test(m[2]) ? 1e6 : 1e3;
+    const le = m[3] ? Number(m[3]) / Math.pow(10, m[3].length) : 0;
+    return Math.round((Number(m[1].replace(',', '.')) + le) * he);
+  }
+  if (/^\d+$/.test(s) || /^\d{1,3}([.,]\d{3})+$/.test(s)) return Number(s.replace(/[.,]/g, ''));
+  return 0;
+}
+
+function veChon(hop, ds_, key, nhan) {
+  $(hop).replaceChildren(...ds_.map(v => the('button', {
+    type: 'button', textContent: nhan ? nhan(v) : v, className: chon[key] === v ? 'on' : '',
+    onclick: () => { chon[key] = v; veForm(); }
+  })));
+}
+function veForm() {
+  veChon('loai', ['Chi', 'Thu'], 'loai', v => v === 'Chi' ? 'Chi tiêu' : 'Góp quỹ / Thu');
+  veChon('muc', dsMuc, 'muc', v => (BIEUTUONG[v] || '•') + ' ' + v);
+  $('khoimuc').hidden = chon.loai === 'Thu';
+  $('tieude').textContent = sua ? 'Sửa khoản đã ghi' : 'Ghi khoản mới';
+  $('suahang').hidden = !sua;
+  $('xoa').dataset.chac = '';
+  $('xoa').textContent = 'Xóa khoản này';
+  veNoiGhi();
+}
+// Cho biết khoản này sẽ được ghi vào trang nào của file
+function veNoiGhi() {
+  const d = $('ngay').value;
+  const muc = chon.loai === 'Thu' ? 'Thu nhập' : chon.muc;
+  const trang = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][Number(d.slice(5, 7)) - 1];
+  $('noighi').textContent = d && muc ? 'Sẽ ghi vào trang ' + trang + ', bảng ' + muc : '';
+}
+
+function dongKhoan(k) {
+  return the('div', {className: 'dong', onclick: () => moSua(k)},
+    the('div', null,
+      (BIEUTUONG[k.muc] || '•') + ' ' + (k.noidung || k.muc),
+      the('small', {textContent: ngayVN(k.ngay) + ' · ' + k.muc})),
+    the('b', {textContent: (k.loai === 'Thu' ? '+' : '') + tienVN(k.tien), className: k.loai === 'Thu' ? 'thu' : ''}));
+}
+function veDanhSach(hop, a) {
+  $(hop).replaceChildren(...(a.length ? a.map(dongKhoan) : [the('small', {textContent: 'Chưa có khoản nào.'})]));
+}
+
+function veNgay() {
+  const d = $('ngay').value || homNay();
+  const a = ds.filter(k => k.ngay === d);
+  $('homnay').textContent = (d === homNay() ? 'Hôm nay' : 'Ngày ' + ngayVN(d)) + ' đã chi: ' + tienVN(tong(chi(a)));
+  veDanhSach('dsngay', a.slice().reverse());
+}
+
+function veCot(hop, a, khoa) {
+  const nhom = {};
+  a.forEach(k => { const t = k[khoa] || 'Chưa ghi'; nhom[t] = (nhom[t] || 0) + k.tien; });
+  const xep = Object.entries(nhom).sort((x, y) => y[1] - x[1]);
+  const t = tong(a);
+  $(hop).replaceChildren(...(xep.length ? xep.map(([ten, v]) => {
+    const i = the('i'); i.style.width = (v / xep[0][1] * 100) + '%';
+    return the('div', {className: 'cot'},
+      the('div', null, the('span', {textContent: (khoa === 'muc' ? (BIEUTUONG[ten] || '•') + ' ' : '') + ten}),
+        the('b', {textContent: tienVN(v) + ' · ' + Math.round(v / t * 100) + '%'})),
+      the('div', {className: 'vach'}, i));
+  }) : [the('small', {textContent: 'Chưa có khoản nào.'})]));
+}
+function veSo(hop, muc) {
+  $(hop).replaceChildren(...muc.map(([ten, v, lop]) =>
+    the('div', {className: 'the'}, the('span', {textContent: ten}), the('b', {textContent: tienVN(v), className: lop || ''}))));
+}
+
+function veThang() {
+  const t = $('chonthang').value || homNay().slice(0, 7);
+  const a = ds.filter(k => k.ngay.startsWith(t));
+  const luyKe = ds.filter(k => k.ngay.slice(0, 7) <= t);
+  veSo('sothang', [['Đã chi', tong(chi(a))], ['Góp / thu', tong(thu(a)), 'thu'], ['Quỹ còn lại', tong(thu(luyKe)) - tong(chi(luyKe))]]);
+  veCot('mucthang', chi(a), 'muc');
+  veDanhSach('dsthang', a.slice().sort((x, y) => y.ngay.localeCompare(x.ngay)));
+}
+
+function veNam() {
+  const nams = [...new Set(ds.map(k => k.ngay.slice(0, 4)).concat(homNay().slice(0, 4)))].sort().reverse();
+  const cu = $('chonnam').value;
+  $('chonnam').replaceChildren(...nams.map(n => the('option', {value: n, textContent: 'Năm ' + n})));
+  const nam = nams.includes(cu) ? cu : homNay().slice(0, 4);
+  $('chonnam').value = nam;
+  const a = ds.filter(k => k.ngay.startsWith(nam));
+  const thangCo = new Set(chi(a).map(k => k.ngay.slice(5, 7))).size;
+  veSo('sonam', [['Đã chi cả năm', tong(chi(a))], ['Góp / thu', tong(thu(a)), 'thu'], ['Trung bình chi / tháng', thangCo ? tong(chi(a)) / thangCo : 0]]);
+  veCot('mucnam', chi(a), 'muc');
+
+  const thangs = [...Array(12)].map((_, i) => String(i + 1).padStart(2, '0'));
+  const so = v => v ? Math.round(v).toLocaleString('vi-VN') : '–';
+  const hang = (ten, loc, lop) => {
+    const r = a.filter(loc);
+    return the('tr', {className: lop || ''}, the('td', {textContent: ten}),
+      ...thangs.map(m => the('td', {textContent: so(tong(r.filter(k => k.ngay.slice(5, 7) === m)))})),
+      the('td', {textContent: so(tong(r))}));
+  };
+  const cacMuc = [...new Set(dsMuc.concat(chi(a).map(k => k.muc)))];
+  $('bang').replaceChildren(
+    the('tr', null, the('th', {textContent: 'Mục'}), ...thangs.map(m => the('th', {textContent: 'T' + Number(m)})), the('th', {textContent: 'Cả năm'})),
+    ...cacMuc.map(mu => hang(mu, k => k.loai === 'Chi' && k.muc === mu)),
+    hang('Tổng chi', k => k.loai === 'Chi', 'tong'),
+    hang('Góp / thu', k => k.loai === 'Thu', 'tong'));
+}
+
+function veHet() { veForm(); veNgay(); veThang(); veNam(); }
+
+function xoaForm() {
+  sua = null; idCho = null;
+  $('tien').value = ''; $('noidung').value = ''; $('xem').textContent = '';
+  chon.muc = ''; chon.loai = 'Chi';
+  $('ngay').value = homNay();
+  veForm(); veNgay();
+}
+function moSua(k) {
+  sua = k;
+  chon = {loai: k.loai, muc: k.muc};
+  $('tien').value = k.tien; $('noidung').value = k.noidung; $('ngay').value = k.ngay;
+  $('xem').textContent = '= ' + tienVN(k.tien);
+  chuyen('ghi'); veForm(); veNgay(); scrollTo(0, 0);
+}
+function chuyen(t) {
+  ['ghi', 'thang', 'nam'].forEach(x => $(x).hidden = x !== t);
+  document.querySelectorAll('nav button').forEach(b => b.className = b.dataset.t === t ? 'on' : '');
+}
+
+async function tai(maThu) {
+  const r = await goi('taiDuLieu', maThu);
+  ma = maThu; kho.ghi('ma', ma);
+  ds = r.ds; dsMuc = r.muc;
+}
+async function moApp(maThu) {
+  $('cho').hidden = false; $('dangnhap').hidden = true;
+  try {
+    await tai(maThu);
+    $('cho').hidden = true; $('menu').hidden = false;
+    $('chonthang').value = homNay().slice(0, 7);
+    chuyen('ghi'); xoaForm(); veHet();
+  } catch (e) {
+    $('cho').hidden = true; $('dangnhap').hidden = false;
+    if (maThu) bao(e.message.includes('SAI_MA') ? 'Mã chưa đúng, bạn thử lại nhé.' : 'Không tải được: ' + e.message);
+  }
+}
+
+// Chặn bấm hai lần khi đang gửi
+async function gui(viec, xong) {
+  $('luu').disabled = $('xoa').disabled = true;
+  try {
+    await viec();
+    bao(xong); xoaForm();
+    await tai(ma); veHet();
+  } catch (e) {
+    bao('Chưa lưu được: ' + e.message.replace('Error: ', ''));
+  } finally {
+    $('luu').disabled = $('xoa').disabled = false;
+  }
+}
+
+$('vao').onclick = () => moApp($('ma').value.trim());
+$('tien').oninput = () => {
+  const n = docTien($('tien').value);
+  $('xem').textContent = $('tien').value ? (n ? '= ' + tienVN(n) : 'Chưa đọc được số này') : '';
+};
+$('nghin').onclick = () => { $('tien').value += '000'; $('tien').oninput(); };
+$('ngay').onchange = () => { veNgay(); veNoiGhi(); };
+$('chonthang').onchange = veThang;
+$('chonnam').onchange = veNam;
+$('huy').onclick = xoaForm;
+$('luu').onclick = () => {
+  const tien = docTien($('tien').value);
+  if (!tien) return bao('Bạn chưa nhập số tiền.');
+  if (chon.loai === 'Chi' && !chon.muc) return bao('Bạn chọn giúp "Cho mục gì" nhé.');
+  if (!$('ngay').value) return bao('Bạn chọn ngày nhé.');
+  if (!sua && !idCho) idCho = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  if (!idCho) idCho = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const k = {id: idCho, cu: sua, ngay: $('ngay').value, loai: chon.loai,
+    muc: chon.loai === 'Thu' ? 'Góp quỹ' : chon.muc, noidung: $('noidung').value.trim(), tien};
+  gui(() => goi('luuKhoan', ma, k), 'Đã lưu ' + tienVN(tien));
+};
+$('xoa').onclick = () => {
+  if (!sua) return;
+  // Bấm hai lần mới xóa (một số trình duyệt không hiện hộp hỏi lại)
+  if (!$('xoa').dataset.chac) {
+    $('xoa').dataset.chac = '1';
+    $('xoa').textContent = 'Bấm lần nữa để xóa';
+    return;
+  }
+  gui(() => goi('xoaKhoan', ma, sua), 'Đã xóa.');
+};
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => { chuyen(b.dataset.t); veThang(); veNam(); });
+
+moApp(kho.lay('ma'));
+</script>
+</body>
+</html>
