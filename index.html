@@ -50,6 +50,7 @@
   nav button { flex: 1; max-width: 220px; background: none; }
   nav button.on { background: #dcefe6; font-weight: 700; color: #14583d; }
   #bao { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); background: #1c2321; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 14px; max-width: 92%; display: none; z-index: 9; }
+  #canhsua { background: #fff4d6; color: #6b4e00; border-radius: 10px; padding: 10px; font-size: 14px; margin-bottom: 10px; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -71,6 +72,7 @@
   <section id="ghi" hidden>
     <div class="the" id="khung">
       <h2 id="tieude">Ghi khoản mới</h2>
+      <div id="canhsua" hidden>Bạn đang sửa một khoản đã ghi. Lưu sẽ thay khoản cũ. Muốn ghi khoản mới, bấm "Hủy sửa".</div>
       <div class="chon" id="loai"></div>
       <label for="tien">Số tiền (gõ 35k, 1tr2 hoặc 35000)</label>
       <input id="tien" autocomplete="off" placeholder="0">
@@ -80,6 +82,8 @@
       <input id="noidung" placeholder="vd: đi chợ, đổ xăng…" autocomplete="off">
       <label for="ngay">Ngày</label>
       <input id="ngay" type="date">
+      <label for="ky">Tính vào tháng nào</label>
+      <select id="ky"></select>
       <div class="xem" id="noighi"></div>
       <label></label>
       <button class="chinh" id="luu">Lưu</button>
@@ -116,6 +120,7 @@ const $ = id => document.getElementById(id);
 const BIEUTUONG = {'Ăn':'🍚','Ăn ngoài':'🍜','Hoạt động':'🎬','Chi tiêu bắt buộc':'🏠','Đi lại':'🛵','Sức khỏe':'💊','Chi tiêu khác':'🛍️','Góp quỹ':'💰'};
 let ds = [], dsMuc = [], ma = '', sua = null, chon = {loai:'Chi', muc:''};
 let idCho = null; // giữ mã khoản đang lưu để bấm lại không bị ghi trùng
+let kyTay = null; // tháng người dùng tự chọn; null = để app tự đặt
 
 const kho = {
   lay: k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } },
@@ -170,15 +175,33 @@ function veForm() {
   $('khoimuc').hidden = chon.loai === 'Thu';
   $('tieude').textContent = sua ? 'Sửa khoản đã ghi' : 'Ghi khoản mới';
   $('suahang').hidden = !sua;
+  $('canhsua').hidden = !sua;
+  $('luu').textContent = sua ? 'Lưu thay đổi' : 'Lưu';
   $('xoa').dataset.chac = '';
   $('xoa').textContent = 'Xóa khoản này';
+  veKy();
   veNoiGhi();
+}
+// Danh sách tháng trước / cùng tháng / tháng sau của ngày đã chọn.
+// Góp quỹ từ ngày 25 trở đi thì mặc định tính cho tháng sau.
+const lechThang = (thang, n) => {
+  const x = Number(thang.slice(0, 4)) * 12 + Number(thang.slice(5, 7)) - 1 + n;
+  return Math.floor(x / 12) + '-' + String(x % 12 + 1).padStart(2, '0');
+};
+const tenThang = t => 'Tháng ' + Number(t.slice(5)) + '/' + t.slice(0, 4);
+function veKy() {
+  const d = $('ngay').value || homNay();
+  const ds_ = [-1, 0, 1].map(n => lechThang(d.slice(0, 7), n));
+  const macDinh = chon.loai === 'Thu' && Number(d.slice(8)) >= 25 ? ds_[2] : ds_[1];
+  if (kyTay && !ds_.includes(kyTay)) kyTay = null;
+  $('ky').replaceChildren(...ds_.map(t => the('option', {value: t, textContent: tenThang(t)})));
+  $('ky').value = kyTay || macDinh;
 }
 // Cho biết khoản này sẽ được ghi vào trang nào của file
 function veNoiGhi() {
   const d = $('ngay').value;
   const muc = chon.loai === 'Thu' ? 'Thu nhập' : chon.muc;
-  const trang = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][Number(d.slice(5, 7)) - 1];
+  const trang = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][Number($('ky').value.slice(5, 7)) - 1];
   $('noighi').textContent = d && muc ? 'Sẽ ghi vào trang ' + trang + ', bảng ' + muc : '';
 }
 
@@ -186,7 +209,7 @@ function dongKhoan(k) {
   return the('div', {className: 'dong', onclick: () => moSua(k)},
     the('div', null,
       (BIEUTUONG[k.muc] || '•') + ' ' + (k.noidung || k.muc),
-      the('small', {textContent: ngayVN(k.ngay) + ' · ' + k.muc})),
+      the('small', {textContent: ngayVN(k.ngay) + ' · ' + k.muc + (k.ky !== k.ngay.slice(0, 7) ? ' · tính vào ' + tenThang(k.ky).toLowerCase() : '')})),
     the('b', {textContent: (k.loai === 'Thu' ? '+' : '') + tienVN(k.tien), className: k.loai === 'Thu' ? 'thu' : ''}));
 }
 function veDanhSach(hop, a) {
@@ -220,21 +243,21 @@ function veSo(hop, muc) {
 
 function veThang() {
   const t = $('chonthang').value || homNay().slice(0, 7);
-  const a = ds.filter(k => k.ngay.startsWith(t));
-  const luyKe = ds.filter(k => k.ngay.slice(0, 7) <= t);
+  const a = ds.filter(k => k.ky === t);
+  const luyKe = ds.filter(k => k.ky <= t);
   veSo('sothang', [['Đã chi', tong(chi(a))], ['Góp / thu', tong(thu(a)), 'thu'], ['Quỹ còn lại', tong(thu(luyKe)) - tong(chi(luyKe))]]);
   veCot('mucthang', chi(a), 'muc');
   veDanhSach('dsthang', a.slice().sort((x, y) => y.ngay.localeCompare(x.ngay)));
 }
 
 function veNam() {
-  const nams = [...new Set(ds.map(k => k.ngay.slice(0, 4)).concat(homNay().slice(0, 4)))].sort().reverse();
+  const nams = [...new Set(ds.map(k => k.ky.slice(0, 4)).concat(homNay().slice(0, 4)))].sort().reverse();
   const cu = $('chonnam').value;
   $('chonnam').replaceChildren(...nams.map(n => the('option', {value: n, textContent: 'Năm ' + n})));
   const nam = nams.includes(cu) ? cu : homNay().slice(0, 4);
   $('chonnam').value = nam;
-  const a = ds.filter(k => k.ngay.startsWith(nam));
-  const thangCo = new Set(chi(a).map(k => k.ngay.slice(5, 7))).size;
+  const a = ds.filter(k => k.ky.startsWith(nam));
+  const thangCo = new Set(chi(a).map(k => k.ky.slice(5, 7))).size;
   veSo('sonam', [['Đã chi cả năm', tong(chi(a))], ['Góp / thu', tong(thu(a)), 'thu'], ['Trung bình chi / tháng', thangCo ? tong(chi(a)) / thangCo : 0]]);
   veCot('mucnam', chi(a), 'muc');
 
@@ -243,7 +266,7 @@ function veNam() {
   const hang = (ten, loc, lop) => {
     const r = a.filter(loc);
     return the('tr', {className: lop || ''}, the('td', {textContent: ten}),
-      ...thangs.map(m => the('td', {textContent: so(tong(r.filter(k => k.ngay.slice(5, 7) === m)))})),
+      ...thangs.map(m => the('td', {textContent: so(tong(r.filter(k => k.ky.slice(5, 7) === m)))})),
       the('td', {textContent: so(tong(r))}));
   };
   const cacMuc = [...new Set(dsMuc.concat(chi(a).map(k => k.muc)))];
@@ -257,14 +280,14 @@ function veNam() {
 function veHet() { veForm(); veNgay(); veThang(); veNam(); }
 
 function xoaForm() {
-  sua = null; idCho = null;
+  sua = null; idCho = null; kyTay = null;
   $('tien').value = ''; $('noidung').value = ''; $('xem').textContent = '';
   chon.muc = ''; chon.loai = 'Chi';
   $('ngay').value = homNay();
   veForm(); veNgay();
 }
 function moSua(k) {
-  sua = k;
+  sua = k; kyTay = k.ky;
   chon = {loai: k.loai, muc: k.muc};
   $('tien').value = k.tien; $('noidung').value = k.noidung; $('ngay').value = k.ngay;
   $('xem').textContent = '= ' + tienVN(k.tien);
@@ -313,7 +336,8 @@ $('tien').oninput = () => {
   $('xem').textContent = $('tien').value ? (n ? '= ' + tienVN(n) : 'Chưa đọc được số này') : '';
 };
 $('nghin').onclick = () => { $('tien').value += '000'; $('tien').oninput(); };
-$('ngay').onchange = () => { veNgay(); veNoiGhi(); };
+$('ngay').onchange = () => { veNgay(); veKy(); veNoiGhi(); };
+$('ky').onchange = () => { kyTay = $('ky').value; veNoiGhi(); };
 $('chonthang').onchange = veThang;
 $('chonnam').onchange = veNam;
 $('huy').onclick = xoaForm;
@@ -324,9 +348,9 @@ $('luu').onclick = () => {
   if (!$('ngay').value) return bao('Bạn chọn ngày nhé.');
   if (!sua && !idCho) idCho = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   if (!idCho) idCho = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-  const k = {id: idCho, cu: sua, ngay: $('ngay').value, loai: chon.loai,
+  const k = {id: idCho, cu: sua, ngay: $('ngay').value, ky: $('ky').value, loai: chon.loai,
     muc: chon.loai === 'Thu' ? 'Góp quỹ' : chon.muc, noidung: $('noidung').value.trim(), tien};
-  gui(() => goi('luuKhoan', ma, k), 'Đã lưu ' + tienVN(tien));
+  gui(() => goi('luuKhoan', ma, k), 'Đã lưu ' + tienVN(tien) + ' vào ' + tenThang(k.ky).toLowerCase());
 };
 $('xoa').onclick = () => {
   if (!sua) return;
